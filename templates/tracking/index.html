@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _t('track_title') }} • AlterTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-8 space-y-6">
+
+    <!-- Header Section -->
+    <div class="text-center space-y-2">
+        <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant/50 text-xs font-mono-docket text-on-surface">
+            <span class="material-symbols-outlined text-sm text-secondary">straighten</span>
+            <span>{{ _t('atelier_os') }}</span>
+        </div>
+        <h1 class="font-serif-atelier text-3xl font-bold text-on-surface">
+            {{ _t('track_title') }}
+        </h1>
+        <p class="text-xs text-on-surface-variant font-mono-docket max-w-md mx-auto">
+            {{ _t('track_subtitle') }}
+        </p>
+    </div>
+
+    <!-- Tracking Lookup Card (Matching Stitch Garment Lookup) -->
+    <div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/60 shadow-md">
+        <form action="{{ url_for('track') }}" method="GET" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Ticket ID Input -->
+                <div>
+                    <label class="block text-xs font-mono-docket font-semibold text-on-surface mb-1">
+                        {{ _t('ticket_no') }} *
+                    </label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-3 top-2.5 text-secondary text-base">tag</span>
+                        <input type="text" name="ticket" id="ticketInput" required value="{{ tracking_id }}"
+                               placeholder="e.g. ALT-1042"
+                               class="w-full bg-surface-container-low text-on-surface pl-9 pr-3 py-2.5 rounded text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary focus:bg-white uppercase font-bold transition-all">
+                    </div>
+                </div>
+
+                <!-- Phone (Last 4 or Full Phone) -->
+                <div>
+                    <label class="block text-xs font-mono-docket font-semibold text-on-surface mb-1">
+                        {{ _t('client_phone') }} (Last 4 Digits) *
+                    </label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-3 top-2.5 text-secondary text-base">phone_iphone</span>
+                        <input type="text" name="phone" id="phoneInput" required value="{{ phone_input }}"
+                               placeholder="e.g. 8841"
+                               class="w-full bg-surface-container-low text-on-surface pl-9 pr-3 py-2.5 rounded text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary focus:bg-white transition-all">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded bg-secondary text-white font-mono-docket text-xs font-semibold hover:bg-[#85361e] transition-colors shadow-sm flex items-center justify-center space-x-2">
+                <span class="material-symbols-outlined text-sm">manage_search</span>
+                <span>{{ _t('track_btn') }}</span>
+            </button>
+        </form>
+
+        <!-- Privacy Shield Guarantee -->
+        <div class="mt-4 pt-4 border-t border-outline-variant/30 flex items-center justify-center space-x-1.5 text-[11px] font-mono-docket text-outline text-center">
+            <span class="material-symbols-outlined text-xs text-emerald-600">verified_user</span>
+            <span>{{ _t('privacy_note') }}</span>
+        </div>
+    </div>
+
+    <!-- Error Notice if any -->
+    {% if error_message %}
+        <div class="bg-error-container/60 border border-error/30 p-4 rounded-xl text-center text-xs font-mono-docket text-on-error-container space-y-2">
+            <div class="flex items-center justify-center space-x-1.5 font-bold">
+                <span class="material-symbols-outlined text-base">warning</span>
+                <span>Garment Not Found</span>
+            </div>
+            <p>{{ error_message }}</p>
+            <div class="pt-1 text-[11px] text-on-surface-variant">
+                Try sample docket: <strong class="text-on-surface">ALT-1042</strong> with phone <strong class="text-on-surface">8841</strong> (or <strong class="text-on-surface">ALT-1046</strong> with <strong class="text-on-surface">2341</strong>).
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Found Order Display Card (Matching Stitch Customer Tracking Screen) -->
+    {% if order %}
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 shadow-lg overflow-hidden space-y-6 p-6">
+            
+            <!-- Atelier Top Badge & Ticket -->
+            <div class="flex items-center justify-between border-b border-outline-variant/30 pb-4 basting-border-b">
+                <div>
+                    <span class="text-xs font-mono-docket text-secondary font-bold block">
+                        TICKET #{{ order.tracking_id }}
+                    </span>
+                    <h2 class="font-serif-atelier text-xl font-bold text-on-surface">
+                        {{ order.tailor.shop_name }}
+                    </h2>
+                </div>
+                <div class="text-right">
+                    <span class="text-[11px] font-mono-docket text-on-surface-variant block">Master Tailor</span>
+                    <span class="font-serif-atelier font-semibold text-sm text-on-surface">{{ order.tailor.tailor_name }}</span>
+                </div>
+            </div>
+
+            <!-- Garment Description & Privacy Masked Customer -->
+            <div class="space-y-1">
+                <div class="flex items-center space-x-2">
+                    <h3 class="font-serif-atelier text-2xl font-bold text-on-surface">
+                        {{ order.article_category }}
+                    </h3>
+                    {% if order.is_urgent %}
+                        <span class="text-[10px] font-mono-docket px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-semibold">
+                            EXPRESS
+                        </span>
+                    {% endif %}
+                </div>
+                <p class="text-xs text-on-surface-variant font-body">
+                    {{ order.fabric_details or 'Bespoke atelier tailoring specification' }}
+                </p>
+                <div class="text-xs font-mono-docket text-outline pt-1 flex items-center space-x-1.5">
+                    <span class="material-symbols-outlined text-xs">person</span>
+                    <span>Client: <strong class="text-on-surface">{{ order.masked_customer_name }}</strong> ({{ order.masked_phone }})</span>
+                </div>
+            </div>
+
+            <!-- Status Banner -->
+            <div class="p-4 rounded-xl border
+                {% if order.status == 'ready' %}
+                    bg-emerald-50 border-emerald-300 text-emerald-950
+                {% elif order.status == 'collected' %}
+                    bg-surface-container-high border-outline-variant text-on-surface
+                {% else %}
+                    bg-amber-50 border-amber-300 text-amber-950
+                {% endif %}">
+                <div class="flex items-center space-x-3">
+                    <span class="material-symbols-outlined text-3xl
+                        {% if order.status == 'ready' %}text-emerald-700{% elif order.status == 'collected' %}text-neutral-700{% else %}text-amber-700{% endif %}">
+                        {% if order.status == 'ready' %}checkroom{% elif order.status == 'collected' %}inventory{% else %}linear_scale{% endif %}
+                    </span>
+                    <div>
+                        <span class="text-[10px] font-mono-docket tracking-wider uppercase font-semibold block opacity-75">Current Status</span>
+                        <h4 class="font-serif-atelier text-xl font-bold">
+                            {% if order.status == 'ready' %}
+                                READY FOR COLLECTION
+                            {% elif order.status == 'collected' %}
+                                COLLECTED & COMPLETED
+                            {% elif order.status == 'pressing' %}
+                                FINAL PRESSING & STEAM SHAPING
+                            {% elif order.status == 'sewing' %}
+                                IN SEWING & HAND BASTING
+                            {% elif order.status == 'cutting' %}
+                                ON CUTTING TABLE
+                            {% else %}
+                                INTAKE REGISTERED
+                            {% endif %}
+                        </h4>
+                        <p class="text-xs font-mono-docket mt-0.5 opacity-90">
+                            {% if order.status == 'ready' %}
+                                Inspected, pressed, and waiting at boutique counter in {{ order.location_bay }}.
+                            {% elif order.status == 'collected' %}
+                                Successfully handed over to client.
+                            {% else %}
+                                Estimated completion by {{ order.due_date.strftime('%A, %b %d') }}.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contactless Handover Pass (Matching Stitch) -->
+            <div class="bg-surface-container-low p-5 rounded-xl border border-outline-variant/50 text-center space-y-3">
+                <div class="flex items-center justify-center space-x-1.5 text-xs font-mono-docket text-secondary font-bold">
+                    <span class="material-symbols-outlined text-base">qr_code_scanner</span>
+                    <span>{{ _t('handover_pass') }}</span>
+                </div>
+                
+                <!-- QR Code Simulation Graphic -->
+                <div class="w-36 h-36 mx-auto bg-white p-2.5 rounded-lg border-2 border-dashed border-outline-variant/80 flex flex-col items-center justify-center shadow-xs">
+                    <svg viewBox="0 0 100 100" class="w-full h-full text-primary" fill="currentColor">
+                        <!-- Mock QR pattern -->
+                        <rect x="5" y="5" width="28" height="28" rx="2" fill="none" stroke="currentColor" stroke-width="4"/>
+                        <rect x="12" y="12" width="14" height="14" rx="1"/>
+                        <rect x="67" y="5" width="28" height="28" rx="2" fill="none" stroke="currentColor" stroke-width="4"/>
+                        <rect x="74" y="12" width="14" height="14" rx="1"/>
+                        <rect x="5" y="67" width="28" height="28" rx="2" fill="none" stroke="currentColor" stroke-width="4"/>
+                        <rect x="12" y="74" width="14" height="14" rx="1"/>
+                        <circle cx="50" cy="50" r="8" fill="currentColor"/>
+                        <rect x="42" y="10" width="8" height="8"/>
+                        <rect x="50" y="24" width="8" height="8"/>
+                        <rect x="24" y="44" width="8" height="8"/>
+                        <rect x="68" y="44" width="8" height="8"/>
+                        <rect x="44" y="68" width="8" height="8"/>
+                        <rect x="68" y="68" width="8" height="8"/>
+                        <rect x="80" y="80" width="8" height="8"/>
+                    </svg>
+                </div>
+
+                <div class="text-xs font-mono-docket text-on-surface font-bold">
+                    #{{ order.tracking_id }}
+                </div>
+                <p class="text-[11px] font-mono-docket text-on-surface-variant max-w-sm mx-auto">
+                    {{ _t('handover_pass_desc') }}
+                </p>
+            </div>
+
+            <!-- Atelier Boutique Collection Counter Details -->
+            <div class="bg-surface-container-low p-5 rounded-xl border border-outline-variant/50 space-y-3">
+                <div class="flex items-center space-x-2 text-xs font-mono-docket font-bold text-on-surface">
+                    <span class="material-symbols-outlined text-base text-secondary">store</span>
+                    <span>{{ _t('boutique_counter') }}</span>
+                </div>
+                <div class="text-xs font-mono-docket text-on-surface-variant space-y-1">
+                    <p class="font-bold text-on-surface">{{ order.tailor.shop_name }}</p>
+                    <p>{{ order.tailor.address or '42 Linking Road, Bandra West, Mumbai' }}</p>
+                    <p class="text-[11px] opacity-75">{{ _t('business_hours') }}</p>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    {% if order.tailor.phone %}
+                        <a href="tel:{{ order.tailor.phone }}" class="inline-flex items-center space-x-1 px-3 py-1.5 rounded bg-surface-container-lowest text-on-surface text-xs font-mono-docket hover:bg-surface-container-high transition-colors border border-outline-variant/40">
+                            <span class="material-symbols-outlined text-sm text-secondary">call</span>
+                            <span>Call Atelier ({{ order.tailor.phone }})</span>
+                        </a>
+                    {% endif %}
+                    <a href="https://maps.google.com/?q={{ order.tailor.address }}" target="_blank" class="inline-flex items-center space-x-1 px-3 py-1.5 rounded bg-surface-container-lowest text-on-surface text-xs font-mono-docket hover:bg-surface-container-high transition-colors border border-outline-variant/40">
+                        <span class="material-symbols-outlined text-sm text-secondary">near_me</span>
+                        <span>{{ _t('directions') }}</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Atelier Craftsmanship Timeline (Matching Stitch) -->
+            <div class="space-y-3">
+                <div class="flex items-center space-x-2 text-xs font-mono-docket font-bold text-on-surface">
+                    <span class="material-symbols-outlined text-base text-secondary">timeline</span>
+                    <span>{{ _t('order_timeline') }}</span>
+                </div>
+
+                <div class="space-y-4 relative pl-4 border-l-2 border-outline-variant/50 ml-2">
+                    {% for log in order.status_logs %}
+                        <div class="relative">
+                            <div class="absolute -left-[23px] top-1 w-3 h-3 rounded-full bg-secondary border-2 border-white"></div>
+                            <div class="text-xs font-mono-docket">
+                                <div class="flex items-center space-x-2">
+                                    <span class="font-bold text-on-surface uppercase">{{ log.to_status }}</span>
+                                    <span class="text-outline text-[11px]">{{ log.timestamp.strftime('%b %d, %Y • %I:%M %p') }}</span>
+                                </div>
+                                {% if log.note %}
+                                    <p class="text-xs text-on-surface-variant font-body mt-0.5">{{ log.note }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

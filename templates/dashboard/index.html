@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+
+{% block title %}{{ current_user.shop_name }} • {{ _t('dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Header & Workshop Status Bar -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-outline-variant/40 pb-6 basting-border-b">
+        <div>
+            <div class="flex items-center space-x-2 text-xs font-mono-docket text-on-surface-variant mb-1">
+                <span>{{ current_user.shop_name }}</span>
+                <span>•</span>
+                <span>{{ _t('overview') }}</span>
+                <span>•</span>
+                <span class="text-secondary font-medium">{{ today.strftime('%A, %b %d') }}</span>
+            </div>
+            <h1 class="font-serif-atelier text-2xl sm:text-3xl font-bold text-on-surface">
+                {{ current_user.tailor_name }}
+            </h1>
+            <p class="text-xs font-mono-docket text-on-surface-variant mt-1 flex items-center space-x-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>{{ active_dockets_count }} {{ _t('active_dockets') }} • {{ _t('fittings_scheduled') }}</span>
+            </p>
+        </div>
+
+        <div class="flex items-center space-x-3">
+            <a href="{{ url_for('new_order') }}" class="inline-flex items-center space-x-2 px-5 py-2.5 rounded bg-secondary text-white font-mono-docket text-xs font-semibold hover:bg-[#85361e] transition-colors shadow-sm">
+                <span class="material-symbols-outlined text-base">add_circle</span>
+                <span>{{ _t('quick_ticket') }}</span>
+            </a>
+            <a href="{{ url_for('track') }}" class="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded bg-surface-container-high text-on-surface font-mono-docket text-xs hover:bg-surface-container-highest transition-colors border border-outline-variant/50">
+                <span class="material-symbols-outlined text-base">search</span>
+                <span class="hidden sm:inline">{{ _t('track_order') }}</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 4 Core Metric Cards (Matching Stitch Dashboard) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Active Dockets -->
+        <a href="{{ url_for('dashboard', status='all') }}" 
+           class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/50 shadow-xs hover:border-secondary transition-all block group">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono-docket text-on-surface-variant group-hover:text-secondary transition-colors">
+                    {{ _t('active_dockets') }}
+                </span>
+                <span class="material-symbols-outlined text-lg text-secondary">styler</span>
+            </div>
+            <div class="font-serif-atelier text-3xl font-bold text-on-surface">
+                {{ active_dockets_count }}
+            </div>
+            <div class="text-[11px] font-mono-docket text-on-surface-variant mt-1">
+                Active in atelier
+            </div>
+        </a>
+
+        <!-- In Progress -->
+        <a href="{{ url_for('dashboard', status='in_progress') }}" 
+           class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/50 shadow-xs hover:border-secondary transition-all block group">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono-docket text-on-surface-variant group-hover:text-secondary transition-colors">
+                    {{ _t('in_progress') }}
+                </span>
+                <span class="material-symbols-outlined text-lg text-amber-700">handyman</span>
+            </div>
+            <div class="font-serif-atelier text-3xl font-bold text-on-surface">
+                {{ in_progress_count }}
+            </div>
+            <div class="text-[11px] font-mono-docket text-on-surface-variant mt-1">
+                Cutting • Sewing • Pressing
+            </div>
+        </a>
+
+        <!-- For Pickup / Ready -->
+        <a href="{{ url_for('dashboard', status='ready') }}" 
+           class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/50 shadow-xs hover:border-secondary transition-all block group">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono-docket text-on-surface-variant group-hover:text-secondary transition-colors">
+                    {{ _t('for_pickup') }}
+                </span>
+                <span class="material-symbols-outlined text-lg text-emerald-700">check_circle</span>
+            </div>
+            <div class="font-serif-atelier text-3xl font-bold text-on-surface">
+                {{ ready_count }}
+            </div>
+            <div class="text-[11px] font-mono-docket text-on-surface-variant mt-1">
+                Steam pressed & hung
+            </div>
+        </a>
+
+        <!-- Urgent / Due Today / Overdue -->
+        <a href="{{ url_for('dashboard', status='urgent') }}" 
+           class="bg-surface-container-lowest p-5 rounded-xl border {% if urgent_count > 0 %}border-error/40 bg-error-container/10{% else %}border-outline-variant/50{% endif %} shadow-xs hover:border-error transition-all block group">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono-docket {% if urgent_count > 0 %}text-error font-semibold{% else %}text-on-surface-variant{% endif %}">
+                    {{ _t('urgent_due') }}
+                </span>
+                <span class="material-symbols-outlined text-lg text-error">priority_high</span>
+            </div>
+            <div class="font-serif-atelier text-3xl font-bold {% if urgent_count > 0 %}text-error{% else %}text-on-surface{% endif %}">
+                {{ urgent_count }}
+            </div>
+            <div class="text-[11px] font-mono-docket text-on-surface-variant mt-1">
+                {% if urgent_count > 0 %}{{ _t('action_needed_prior') }}{% else %}No urgent delays{% endif %}
+            </div>
+        </a>
+    </div>
+
+    <!-- Financial / Atelier Intake Summary Strip (Matching Stitch) -->
+    <div class="bg-surface-container-low p-5 rounded-xl border border-outline-variant/50 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded bg-surface-container-highest flex items-center justify-center text-on-surface">
+                    <span class="material-symbols-outlined text-xl text-secondary">payments</span>
+                </div>
+                <div>
+                    <span class="text-xs font-mono-docket text-on-surface-variant block">{{ _t('weekly_intake') }}</span>
+                    <span class="font-serif-atelier text-xl font-bold text-on-surface">
+                        ₹{{ "{:,.2f}".format(total_weekly_intake) }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-6 text-xs font-mono-docket">
+                <div class="bg-surface-container-lowest px-4 py-2 rounded border border-outline-variant/40">
+                    <span class="text-outline block text-[10px]">{{ _t('collected_revenue') }}</span>
+                    <span class="font-bold text-emerald-700">₹{{ "{:,.2f}".format(total_collected) }}</span>
+                </div>
+                <div class="bg-surface-container-lowest px-4 py-2 rounded border border-outline-variant/40">
+                    <span class="text-outline block text-[10px]">{{ _t('pending_balance') }}</span>
+                    <span class="font-bold text-amber-700">₹{{ "{:,.2f}".format(total_pending) }}</span>
+                </div>
+                <div class="text-on-surface-variant max-w-xs text-[11px] hidden lg:block leading-tight">
+                    32% remaining balance collects automatically upon fitting sign-off and pickup handover.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search, Status Tabs & Filter Controls -->
+    <div class="space-y-4">
+        <!-- Search and Primary Status Filter Tabs -->
+        <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+            <!-- Search Input -->
+            <div class="relative flex-1 max-w-md">
+                <span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-base">search</span>
+                <input type="text" id="ticketSearch" value="{{ search_query }}"
+                       placeholder="{{ _t('search_placeholder') }}"
+                       class="w-full bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant/70 pl-9 pr-8 py-2.5 rounded-lg text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary shadow-xs transition-all">
+                {% if search_query %}
+                    <a href="{{ url_for('dashboard', status=status_filter) }}" class="absolute right-3 top-2.5 text-xs text-outline hover:text-on-surface">
+                        <span class="material-symbols-outlined text-sm">close</span>
+                    </a>
+                {% endif %}
+            </div>
+
+            <!-- Status Tabs -->
+            <div class="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs font-mono-docket">
+                <a href="{{ url_for('dashboard', status='all', category=category_filter, payment=payment_filter) }}"
+                   class="px-3.5 py-2 rounded-lg transition-all {% if status_filter == 'all' %}bg-primary text-white font-semibold shadow-xs{% else %}bg-surface-container text-on-surface hover:bg-surface-container-high{% endif %}">
+                    {{ _t('all') }} ({{ orders|length }})
+                </a>
+                <a href="{{ url_for('dashboard', status='ready', category=category_filter, payment=payment_filter) }}"
+                   class="px-3.5 py-2 rounded-lg transition-all {% if status_filter == 'ready' %}bg-primary text-white font-semibold shadow-xs{% else %}bg-surface-container text-on-surface hover:bg-surface-container-high{% endif %}">
+                    {{ _t('ready') }} ({{ ready_count }})
+                </a>
+                <a href="{{ url_for('dashboard', status='urgent', category=category_filter, payment=payment_filter) }}"
+                   class="px-3.5 py-2 rounded-lg transition-all {% if status_filter == 'urgent' %}bg-error text-white font-semibold shadow-xs{% else %}bg-surface-container text-on-surface hover:bg-surface-container-high{% endif %}">
+                    {{ _t('urgent') }} ({{ urgent_count }})
+                </a>
+                <a href="{{ url_for('dashboard', status='in_progress', category=category_filter, payment=payment_filter) }}"
+                   class="px-3.5 py-2 rounded-lg transition-all {% if status_filter == 'in_progress' %}bg-primary text-white font-semibold shadow-xs{% else %}bg-surface-container text-on-surface hover:bg-surface-container-high{% endif %}">
+                    {{ _t('in_progress') }} ({{ in_progress_count }})
+                </a>
+            </div>
+        </div>
+
+        <!-- Secondary Dropdown Filters -->
+        <form method="GET" action="{{ url_for('dashboard') }}" class="flex flex-wrap items-center gap-3 pt-2 text-xs font-mono-docket text-on-surface-variant">
+            <input type="hidden" name="status" value="{{ status_filter }}">
+            {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+
+            <div class="flex items-center space-x-1.5">
+                <span class="material-symbols-outlined text-sm text-secondary">tune</span>
+                <span class="font-medium text-on-surface">Filters:</span>
+            </div>
+
+            <!-- Category Filter -->
+            <select name="category" onchange="this.form.submit()" class="bg-surface-container-lowest px-3 py-1.5 rounded border border-outline-variant/50 text-xs font-mono-docket text-on-surface focus:outline-none">
+                <option value="">{{ _t('filter_category') }}: All</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+
+            <!-- Payment Filter -->
+            <select name="payment" onchange="this.form.submit()" class="bg-surface-container-lowest px-3 py-1.5 rounded border border-outline-variant/50 text-xs font-mono-docket text-on-surface focus:outline-none">
+                <option value="">{{ _t('filter_payment') }}: All</option>
+                <option value="pending" {% if payment_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="partial" {% if payment_filter == 'partial' %}selected{% endif %}>Partial</option>
+                <option value="paid" {% if payment_filter == 'paid' %}selected{% endif %}>Paid in Full</option>
+            </select>
+
+            {% if category_filter or payment_filter %}
+                <a href="{{ url_for('dashboard', status=status_filter) }}" class="text-secondary hover:underline text-xs flex items-center space-x-1">
+                    <span class="material-symbols-outlined text-xs">close</span>
+                    <span>Clear filters</span>
+                </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Orders Cards Grid -->
+    <div id="ordersContainer" class="space-y-3">
+        {% if orders %}
+            {% for order in orders %}
+                <div class="order-card-item bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/50 shadow-xs hover:shadow-md transition-all">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <!-- Left Info -->
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono-docket font-bold text-xs text-secondary bg-secondary-fixed/50 px-2 py-0.5 rounded">
+                                    #{{ order.tracking_id }}
+                                </span>
+                                {% if order.is_vip %}
+                                    <span class="inline-flex items-center space-x-0.5 text-[10px] font-mono-docket px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                                        <span class="material-symbols-outlined text-xs">star</span>
+                                        <span>VIP</span>
+                                    </span>
+                                {% endif %}
+                                {% if order.is_urgent %}
+                                    <span class="inline-flex items-center space-x-0.5 text-[10px] font-mono-docket px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-semibold">
+                                        <span class="material-symbols-outlined text-xs">priority_high</span>
+                                        <span>URGENT</span>
+                                    </span>
+                                {% endif %}
+                                {% if order.is_overdue %}
+                                    <span class="text-[10px] font-mono-docket px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-bold animate-pulse">
+                                        OVERDUE
+                                    </span>
+                                {% endif %}
+
+                                <span class="text-xs font-mono-docket text-on-surface-variant">
+                                    {{ order.location_bay or 'Bay unassigned' }}
+                                </span>
+                            </div>
+
+                            <div class="flex flex-wrap items-baseline gap-2">
+                                <h3 class="font-serif-atelier text-lg font-bold text-on-surface">
+                                    {{ order.customer_name }}
+                                </h3>
+                                <span class="text-xs font-mono-docket text-on-surface-variant">
+                                    ({{ order.customer_phone }})
+                                </span>
+                                <span class="text-xs font-serif-atelier italic text-on-surface-variant">
+                                    — {{ order.article_category }}
+                                </span>
+                            </div>
+
+                            {% if order.fabric_details %}
+                                <p class="text-xs text-on-surface-variant font-body line-clamp-1">
+                                    {{ order.fabric_details }}
+                                </p>
+                            {% endif %}
+                        </div>
+
+                        <!-- Right Status & Workflow -->
+                        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-4 border-t lg:border-t-0 pt-3 lg:pt-0 border-outline-variant/30">
+                            <!-- Due Date & Price -->
+                            <div class="text-left lg:text-right font-mono-docket text-xs space-y-0.5">
+                                <div class="text-on-surface">
+                                    <span class="text-outline text-[10px]">Due:</span>
+                                    <span class="{% if order.is_overdue %}text-error font-bold{% elif order.is_due_today %}text-amber-800 font-semibold{% endif %}">
+                                        {{ order.due_date.strftime('%b %d, %Y') }}
+                                    </span>
+                                </div>
+                                <div class="text-on-surface">
+                                    <span class="font-semibold">₹{{ "{:,.2f}".format(order.total_amount) }}</span>
+                                    {% if order.balance_amount > 0 %}
+                                        <span class="text-amber-700 text-[11px]">(Bal: ₹{{ "{:,.2f}".format(order.balance_amount) }})</span>
+                                    {% else %}
+                                        <span class="text-emerald-700 text-[11px]">(Paid)</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Stage Badge -->
+                            <div>
+                                <span class="px-3 py-1.5 rounded-full text-xs font-mono-docket font-semibold inline-block
+                                    {% if order.status == 'ready' %}
+                                        bg-emerald-100 text-emerald-900 border border-emerald-300
+                                    {% elif order.status == 'collected' %}
+                                        bg-neutral-200 text-neutral-800
+                                    {% elif order.status in ('cutting', 'sewing', 'pressing') %}
+                                        bg-amber-100 text-amber-900 border border-amber-300
+                                    {% else %}
+                                        bg-surface-container-high text-on-surface border border-outline-variant
+                                    {% endif %}">
+                                    {{ order.status.upper() }}
+                                </span>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="flex items-center space-x-1.5">
+                                <a href="{{ url_for('order_detail', order_id=order.id) }}" 
+                                   class="px-3 py-1.5 rounded bg-primary text-white text-xs font-mono-docket hover:bg-neutral-800 transition-colors shadow-xs">
+                                    {{ _t('view_details') }}
+                                </a>
+                                <a href="{{ url_for('edit_order', order_id=order.id) }}" title="{{ _t('edit_order') }}"
+                                   class="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors">
+                                    <span class="material-symbols-outlined text-base">edit</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div id="noResultsMessage" class="bg-surface-container-lowest p-12 text-center rounded-xl border border-outline-variant/50">
+                <span class="material-symbols-outlined text-4xl text-outline mb-2">inventory_2</span>
+                <p class="font-serif-atelier text-lg text-on-surface font-semibold">{{ _t('no_orders_found') }}</p>
+                <div class="mt-4">
+                    <a href="{{ url_for('new_order') }}" class="inline-flex items-center space-x-1.5 px-4 py-2 rounded bg-secondary text-white font-mono-docket text-xs font-semibold hover:bg-[#85361e] transition-colors">
+                        <span class="material-symbols-outlined text-sm">add_circle</span>
+                        <span>{{ _t('new_order') }}</span>
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

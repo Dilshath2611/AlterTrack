@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _t('login_title') }} • AlterTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-4 py-12">
+    <div class="bg-surface-container-lowest p-8 rounded-xl border border-outline-variant/60 shadow-lg">
+        <div class="text-center mb-6">
+            <div class="w-12 h-12 rounded bg-primary text-white flex items-center justify-center font-serif-atelier text-2xl font-bold mx-auto mb-3">
+                A
+            </div>
+            <h1 class="font-serif-atelier text-2xl font-bold text-on-surface">{{ _t('login_title') }}</h1>
+            <p class="text-xs text-on-surface-variant font-mono-docket mt-1">{{ _t('login_subtitle') }}</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('login') }}" class="space-y-4">
+            <div>
+                <label class="block text-xs font-mono-docket font-semibold text-on-surface mb-1">
+                    {{ _t('email_label') }} *
+                </label>
+                <input type="email" name="email" required placeholder="masterji@atelier.com"
+                       class="w-full bg-surface-container-low text-on-surface px-3 py-2.5 rounded text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary focus:bg-white transition-all">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono-docket font-semibold text-on-surface mb-1">
+                    {{ _t('password_label') }} *
+                </label>
+                <input type="password" name="password" required placeholder="••••••••"
+                       class="w-full bg-surface-container-low text-on-surface px-3 py-2.5 rounded text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary focus:bg-white transition-all">
+            </div>
+
+            <div class="pt-2">
+                <button type="submit" class="w-full py-3 rounded bg-primary text-white font-mono-docket text-xs font-semibold hover:bg-neutral-800 transition-colors shadow-sm flex items-center justify-center space-x-2">
+                    <span class="material-symbols-outlined text-sm">login</span>
+                    <span>{{ _t('sign_in_btn') }}</span>
+                </button>
+            </div>
+        </form>
+
+        <!-- Quick Demo Login Helpers -->
+        <div class="mt-6 pt-6 border-t border-outline-variant/40 basting-border-t">
+            <span class="block text-[11px] font-mono-docket text-outline text-center mb-3">
+                Quick Test with Seeded Tailor Accounts:
+            </span>
+            <div class="grid grid-cols-2 gap-2">
+                <a href="{{ url_for('demo_login', email='rajesh@atelierheritage.com') }}"
+                   class="px-3 py-2 rounded bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors text-center text-[11px] font-mono-docket border border-outline-variant/50">
+                    <span class="font-semibold block">Rajesh Sharma</span>
+                    <span class="text-[9px] text-on-surface-variant">Atelier Heritage</span>
+                </a>
+                <a href="{{ url_for('demo_login', email='karthik@chennaibespoke.com') }}"
+                   class="px-3 py-2 rounded bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors text-center text-[11px] font-mono-docket border border-outline-variant/50">
+                    <span class="font-semibold block">Karthik Pandian</span>
+                    <span class="text-[9px] text-on-surface-variant">Chennai Bespoke</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="mt-6 text-center text-xs font-mono-docket text-on-surface-variant">
+            <span>{{ _t('no_account') }}</span>
+            <a href="{{ url_for('register') }}" class="text-secondary font-semibold hover:underline ml-1">
+                {{ _t('register') }}
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

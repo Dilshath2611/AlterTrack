@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _t('register') }} • AlterTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-4 py-12">
+    <div class="bg-surface-container-lowest p-8 rounded-xl border border-outline-variant/60 shadow-lg">
+        <div class="text-center mb-6">
+            <div class="w-12 h-12 rounded bg-secondary text-white flex items-center justify-center font-serif-atelier text-2xl font-bold mx-auto mb-3">
+                A
+            </div>
+            <h1 class="font-serif-atelier text-2xl font-bold text-on-surface">{{ _t('create_account_btn') }}</h1>
+            <p class="text-xs text-on-surface-variant font-mono-docket mt-1">Set up your tailoring workshop management in seconds.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('register') }}" class="space-y-4">
+            <div>
+                <label class="block text-xs font-mono-docket font-semibold text-on-surface mb-1">
+                    {{ _t('shop_name_label') }} *
+                </label>
+                <input type="text" name="shop_name" required placeholder="e.g. Atelier Heritage Bespoke"
+                       class="w-full bg-surface-container-low text-on-surface px-3 py-2.5 rounded text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary focus:bg-white transition-all">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono-docket font-semibold text-on-surface mb-1">
+                    {{ _t('tailor_name_label') }} *
+                </label>
+                <input type="text" name="tailor_name" required placeholder="e.g. Masterji Rajesh Sharma"
+                       class="w-full bg-surface-container-low text-on-surface px-3 py-2.5 rounded text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary focus:bg-white transition-all">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono-docket font-semibold text-on-surface mb-1">
+                    {{ _t('email_label') }} *
+                </label>
+                <input type="email" name="email" required placeholder="atelier@crafts.com"
+                       class="w-full bg-surface-container-low text-on-surface px-3 py-2.5 rounded text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary focus:bg-white transition-all">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono-docket font-semibold text-on-surface mb-1">
+                    {{ _t('password_label') }} * (Min 6 characters)
+                </label>
+                <input type="password" name="password" required minlength="6" placeholder="••••••••"
+                       class="w-full bg-surface-container-low text-on-surface px-3 py-2.5 rounded text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary focus:bg-white transition-all">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono-docket font-semibold text-on-surface mb-1">
+                    {{ _t('phone_label') }}
+                </label>
+                <input type="tel" name="phone" placeholder="+91 98200 12345"
+                       class="w-full bg-surface-container-low text-on-surface px-3 py-2.5 rounded text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary focus:bg-white transition-all">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono-docket font-semibold text-on-surface mb-1">
+                    {{ _t('address_label') }}
+                </label>
+                <input type="text" name="address" placeholder="42 Linking Road, Bandra West, Mumbai"
+                       class="w-full bg-surface-container-low text-on-surface px-3 py-2.5 rounded text-xs font-mono-docket border border-outline-variant/50 focus:outline-none focus:border-secondary focus:bg-white transition-all">
+            </div>
+
+            <div class="pt-2">
+                <button type="submit" class="w-full py-3 rounded bg-secondary text-white font-mono-docket text-xs font-semibold hover:bg-[#85361e] transition-colors shadow-sm flex items-center justify-center space-x-2">
+                    <span class="material-symbols-outlined text-sm">how_to_reg</span>
+                    <span>{{ _t('create_account_btn') }}</span>
+                </button>
+            </div>
+        </form>
+
+        <div class="mt-6 text-center text-xs font-mono-docket text-on-surface-variant">
+            <span>{{ _t('have_account') }}</span>
+            <a href="{{ url_for('login') }}" class="text-secondary font-semibold hover:underline ml-1">
+                {{ _t('login') }}
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

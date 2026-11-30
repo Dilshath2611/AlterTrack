@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+
+{% block title %}Docket #{{ order.tracking_id }} Details • AlterTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+    <!-- Top Action & Navigation Bar -->
+    <div class="flex items-center justify-between border-b border-outline-variant/40 pb-4 basting-border-b no-print">
+        <div class="flex items-center space-x-3">
+            <a href="{{ url_for('dashboard') }}" class="p-2 rounded hover:bg-surface-container-high transition-colors text-on-surface">
+                <span class="material-symbols-outlined text-lg">arrow_back</span>
+            </a>
+            <div>
+                <span class="text-xs font-mono-docket text-on-surface-variant block">{{ current_user.shop_name }}</span>
+                <h1 class="font-serif-atelier text-xl font-bold text-on-surface">Docket Details #{{ order.tracking_id }}</h1>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+            <!-- Share Link Button -->
+            <button type="button" data-copy-link="{{ url_for('track', ticket=order.tracking_id, phone=order.customer_phone[-4:], _external=True) }}"
+                    class="inline-flex items-center space-x-1 px-3 py-1.5 rounded bg-surface-container-high text-on-surface text-xs font-mono-docket hover:bg-surface-container-highest transition-colors border border-outline-variant/40">
+                <span class="material-symbols-outlined text-sm">share</span>
+                <span class="hidden sm:inline">{{ _t('share_link') }}</span>
+            </button>
+
+            <!-- Print Slip -->
+            <button onclick="window.print()" class="inline-flex items-center space-x-1 px-3 py-1.5 rounded bg-surface-container-high text-on-surface text-xs font-mono-docket hover:bg-surface-container-highest transition-colors border border-outline-variant/40">
+                <span class="material-symbols-outlined text-sm">print</span>
+                <span class="hidden sm:inline">{{ _t('print_ticket') }}</span>
+            </button>
+
+            <!-- Edit Button -->
+            <a href="{{ url_for('edit_order', order_id=order.id) }}" class="inline-flex items-center space-x-1 px-3.5 py-1.5 rounded bg-primary text-white text-xs font-mono-docket hover:bg-neutral-800 transition-colors shadow-xs">
+                <span class="material-symbols-outlined text-sm">edit</span>
+                <span>{{ _t('edit_order') }}</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Garment Overview Card (Printable) -->
+    <div class="printable-card bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/50 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant/30 pb-4">
+            <div>
+                <div class="flex items-center space-x-2 mb-1">
+                    <span class="font-mono-docket text-xs font-bold text-secondary bg-secondary-fixed/50 px-2 py-0.5 rounded">
+                        #{{ order.tracking_id }}
+                    </span>
+                    <span class="font-serif-atelier italic text-xs text-on-surface-variant">
+                        {{ order.article_category }}
+                    </span>
+                    {% if order.is_urgent %}
+                        <span class="text-[10px] font-mono-docket px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-semibold">
+                            URGENT
+                        </span>
+                    {% endif %}
+                    {% if order.is_overdue %}
+                        <span class="text-[10px] font-mono-docket px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-bold">
+                            OVERDUE
+                        </span>
+                    {% endif %}
+                </div>
+                <h2 class="font-serif-atelier text-2xl font-bold text-on-surface">
+                    {{ order.fabric_details or order.article_category }}
+                </h2>
+            </div>
+
+            <!-- Holding Bay & Due Date -->
+            <div class="text-left sm:text-right font-mono-docket text-xs space-y-1">
+                <div class="flex sm:justify-end items-center space-x-1 text-on-surface-variant">
+                    <span class="material-symbols-outlined text-sm text-secondary">inventory_2</span>
+                    <span>{{ order.location_bay or 'Bay Unassigned' }}</span>
+                </div>
+                <div class="text-on-surface">
+                    <span class="text-outline">Due:</span>
+                    <span class="font-bold {% if order.is_overdue %}text-error{% elif order.is_due_today %}text-amber-800{% endif %}">
+                        {{ order.due_date.strftime('%a, %b %d, %Y') }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6-Stage Atelier Workflow Progression Stepper (Matching Stitch) -->
+        <div class="pt-2 no-print">
+            <span class="text-xs font-mono-docket text-on-surface-variant block mb-3 font-semibold uppercase tracking-wider">
+                {{ _t('order_status') }} Workflow Stage
+            </span>
+            {% set stages = ['intake', 'cutting', 'sewing', 'pressing', 'ready', 'collected'] %}
+            {% set stage_names = {'intake': 'Intake', 'cutting': 'Cutting', 'sewing': 'In Sewing', 'pressing': 'Pressing', 'ready': 'Ready', 'collected': 'Collected'} %}
+            {% set current_idx = stages.index(order.status) %}
+
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                {% for st in stages %}
+                    {% set idx = loop.index0 %}
+                    <form action="{{ url_for('update_status', order_id=order.id) }}" method="POST" class="w-full">
+                        <input type="hidden" name="status" value="{{ st }}">
+                        <button type="submit" 
+                                class="w-full py-2.5 px-2 rounded-lg text-center text-xs font-mono-docket transition-all border
+                                {% if st == order.status %}
+                                    bg-primary text-white border-primary font-bold shadow-sm ring-2 ring-primary/20
+                                {% elif idx < current_idx %}
+                                    bg-emerald-50 text-emerald-800 border-emerald-300 font-medium
+                                {% else %}
+                                    bg-surface-container-low text-on-surface-variant border-outline-variant/40 hover:bg-surface-container-high
+                                {% endif %}">
+                            <span class="block text-[10px] mb-0.5">
+                                {% if idx < current_idx %}✓ Completed{% elif st == order.status %}● In Progress{% else %}○ Pending{% endif %}
+                            </span>
+                            <span>{{ stage_names[st] }}</span>
+                        </button>
+                    </form>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Status Action Banner -->
+        <div class="bg-surface-container-low p-4 rounded-lg border border-outline-variant/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+            <div class="flex items-center space-x-2.5">
+                <span class="material-symbols-outlined text-2xl {% if order.status == 'ready' %}text-emerald-700{% elif order.status == 'collected' %}text-neutral-700{% else %}text-secondary{% endif %}">
+                    {% if order.status == 'ready' %}check_circle{% elif order.status == 'collected' %}inventory{% else %}linear_scale{% endif %}
+                </span>
+                <div>
+                    <h4 class="font-serif-atelier text-base font-bold text-on-surface">
+                        {% if order.status == 'ready' %}
+                            Order is Ready for Pickup
+                        {% elif order.status == 'collected' %}
+                            Garment Handed Over to Client
+                        {% else %}
+                            Currently in {{ order.status.upper() }} Stage
+                        {% endif %}
+                    </h4>
+                    <p class="text-xs text-on-surface-variant font-mono-docket">
+                        {% if order.status == 'ready' %}
+                            Garment pressed & inspected on {{ order.location_bay }}.
+                        {% elif order.status == 'collected' %}
+                            Completed & archived from active workshop queue.
+                        {% else %}
+                            Scheduled for completion by {{ order.due_date.strftime('%b %d') }}.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Stage Advance Action -->
+            <div class="flex items-center space-x-2">
+                {% if order.status == 'ready' %}
+                    <form action="{{ url_for('update_status', order_id=order.id) }}" method="POST">
+                        <input type="hidden" name="status" value="collected">
+                        <input type="hidden" name="note" value="Handed over to client at atelier counter.">
+                        <button type="submit" class="px-4 py-2 rounded bg-emerald-700 text-white text-xs font-mono-docket font-semibold hover:bg-emerald-800 transition-colors shadow-xs flex items-center space-x-1.5">
+                            <span class="material-symbols-outlined text-sm">how_to_reg</span>
+                            <span>{{ _t('mark_collected') }}</span>
+                        </button>
+                    </form>
+                {% elif order.status != 'collected' %}
+                    {% set next_stage_map = {'intake': 'cutting', 'cutting': 'sewing', 'sewing': 'pressing', 'pressing': 'ready'} %}
+                    {% set nxt = next_stage_map.get(order.status) %}
+                    {% if nxt %}
+                        <form action="{{ url_for('update_status', order_id=order.id) }}" method="POST">
+                            <input type="hidden" name="status" value="{{ nxt }}">
+                            <button type="submit" class="px-4 py-2 rounded bg-secondary text-white text-xs font-mono-docket font-semibold hover:bg-[#85361e] transition-colors shadow-xs flex items-center space-x-1.5">
+                                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                                <span>Advance to {{ stage_names[nxt] }}</span>
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Specifications & Alterations Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <!-- Chalk marks & Notes -->
+            <div class="bg-surface-container-low p-4 rounded-lg border border-outline-variant/40">
+                <span class="text-xs font-mono-docket text-secondary font-semibold block mb-1">
+                    {{ _t('alteration_notes') }}
+                </span>
+                <p class="text-xs text-on-surface font-body whitespace-pre-line">
+                    {{ order.alteration_notes or 'No specific chalk notes provided.' }}
+                </p>
+            </div>
+
+            <!-- Body Measurements -->
+            <div class="bg-surface-container-low p-4 rounded-lg border border-outline-variant/40">
+                <span class="text-xs font-mono-docket text-secondary font-semibold block mb-1">
+                    {{ _t('measurements') }}
+                </span>
+                <p class="text-xs text-on-surface font-mono-docket whitespace-pre-line">
+                    {{ order.measurements or 'Standard sizing pattern applied.' }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client Profile & Financial Breakdown Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Client Profile -->
+        <div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/50 shadow-xs space-y-4">
+            <div class="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+                <div class="flex items-center space-x-2">
+                    <span class="material-symbols-outlined text-lg text-secondary">person</span>
+                    <h3 class="font-serif-atelier text-lg font-bold text-on-surface">Client Profile</h3>
+                </div>
+                {% if order.is_vip %}
+                    <span class="text-[10px] font-mono-docket font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
+                        VIP Member
+                    </span>
+                {% endif %}
+            </div>
+
+            <div class="space-y-2 text-xs font-mono-docket">
+                <div>
+                    <span class="text-outline block text-[10px]">{{ _t('client_name') }}</span>
+                    <span class="font-bold text-on-surface text-sm">{{ order.customer_name }}</span>
+                </div>
+                <div>
+                    <span class="text-outline block text-[10px]">{{ _t('client_phone') }}</span>
+                    <span class="font-medium text-on-surface">+91 {{ order.customer_phone }}</span>
+                </div>
+                {% if order.customer_email %}
+                    <div>
+                        <span class="text-outline block text-[10px]">{{ _t('client_email') }}</span>
+                        <span class="font-medium text-on-surface">{{ order.customer_email }}</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Client Action Buttons -->
+            <div class="pt-3 border-t border-outline-variant/30 flex flex-wrap gap-2 no-print">
+                <a href="tel:{{ order.customer_phone }}" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface text-xs font-mono-docket hover:bg-surface-container-highest transition-colors border border-outline-variant/40">
+                    <span class="material-symbols-outlined text-sm text-secondary">phone_in_talk</span>
+                    <span>{{ _t('call_client') }}</span>
+                </a>
+                <button type="button" onclick="showToast('Live tracking SMS dispatched to +91 {{ order.customer_phone }}')"
+                        class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface text-xs font-mono-docket hover:bg-surface-container-highest transition-colors border border-outline-variant/40">
+                    <span class="material-symbols-outlined text-sm text-secondary">sms</span>
+                    <span>Send SMS Link</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Financial & Payment Status -->
+        <div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/50 shadow-xs space-y-4">
+            <div class="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+                <div class="flex items-center space-x-2">
+                    <span class="material-symbols-outlined text-lg text-secondary">account_balance_wallet</span>
+                    <h3 class="font-serif-atelier text-lg font-bold text-on-surface">Payment Tracking</h3>
+                </div>
+                <span class="text-xs font-mono-docket font-semibold px-2.5 py-0.5 rounded
+                    {% if order.payment_status == 'paid' %}
+                        bg-emerald-100 text-emerald-900 border border-emerald-300
+                    {% elif order.payment_status == 'partial' %}
+                        bg-amber-100 text-amber-900 border border-amber-300
+                    {% else %}
+                        bg-red-100 text-red-900 border border-red-300
+                    {% endif %}">
+                    {{ order.payment_status.upper() }}
+                </span>
+            </div>
+
+            <div class="space-y-2 text-xs font-mono-docket">
+                <div class="flex justify-between py-1 border-b border-outline-variant/20">
+                    <span class="text-on-surface-variant">{{ _t('total_amount') }}:</span>
+                    <span class="font-bold text-on-surface text-sm">₹{{ "{:,.2f}".format(order.total_amount) }}</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-outline-variant/20">
+                    <span class="text-on-surface-variant">{{ _t('advance_amount') }}:</span>
+                    <span class="font-semibold text-emerald-700">₹{{ "{:,.2f}".format(order.advance_amount) }}</span>
+                </div>
+                <div class="flex justify-between py-1 pt-2 font-bold text-sm">
+                    <span class="text-on-surface">{{ _t('balance_due') }}:</span>
+                    <span class="{% if order.balance_amount > 0 %}text-secondary{% else %}text-emerald-700{% endif %}">
+                        ₹{{ "{:,.2f}".format(order.balance_amount) }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Quick Payment Settlement -->
+            {% if order.balance_amount > 0 %}
+                <div class="pt-3 border-t border-outline-variant/30 no-print">
+                    <form action="{{ url_for('update_payment', order_id=order.id) }}" method="POST" class="flex gap-2">
+                        <input type="hidden" name="action" value="mark_full">
+                        <button type="submit" class="w-full py-2 rounded bg-secondary text-white font-mono-docket text-xs font-semibold hover:bg-[#85361e] transition-colors shadow-xs">
+                            Collect Full Balance (₹{{ "{:,.2f}".format(order.balance_amount) }})
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Atelier Stage History Logs -->
+    <div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant/50 shadow-xs space-y-4 no-print">
+        <div class="flex items-center space-x-2 border-b border-outline-variant/30 pb-3">
+            <span class="material-symbols-outlined text-lg text-secondary">history</span>
+            <h3 class="font-serif-atelier text-lg font-bold text-on-surface">Docket History Timeline</h3>
+        </div>
+
+        <div class="space-y-4 relative pl-4 border-l-2 border-outline-variant/50 ml-2">
+            {% for log in logs %}
+                <div class="relative group">
+                    <div class="absolute -left-[23px] top-1 w-3 h-3 rounded-full bg-secondary border-2 border-white"></div>
+                    <div class="text-xs font-mono-docket">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-bold text-on-surface uppercase">{{ log.to_status }}</span>
+                            <span class="text-outline text-[11px]">{{ log.timestamp.strftime('%b %d, %Y • %I:%M %p') }}</span>
+                        </div>
+                        {% if log.note %}
+                            <p class="text-xs text-on-surface-variant font-body mt-0.5">{{ log.note }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Danger Zone: Delete Docket -->
+    <div class="border-t border-outline-variant/40 pt-4 flex justify-end no-print">
+        <form action="{{ url_for('delete_order', order_id=order.id) }}" method="POST" onsubmit="return confirm('{{ _t('confirm_delete') }}')">
+            <button type="submit" class="inline-flex items-center space-x-1.5 px-4 py-2 rounded text-error hover:bg-error-container/40 transition-colors text-xs font-mono-docket">
+                <span class="material-symbols-outlined text-sm">delete</span>
+                <span>{{ _t('delete_order') }}</span>
+            </button>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
